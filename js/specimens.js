@@ -100,10 +100,10 @@ window.COMMISSIONS = [
   },
   {
     id: 2,
-    tag: "Commission II",
+    tag: "Level 2 • Silver Canopy",
     title: "Silver Canopy",
-    desc: "Echo the 4-note rising phrase across the conservatory.",
-    sequence: [1, 2, 4, 3],
+    desc: "Harder Puzzle: Echo the 5-note weaving phrase across 6 connected nodes.",
+    sequence: [1, 4, 2, 3, 4], // Snowdrop -> Silver Fern -> Lavender -> Foxglove -> Silver Fern
     unlocks: "poppy"
   },
   {

@@ -284,6 +284,26 @@
     ];
   }
 
+  function seedLevel2Grid() {
+    state.grid = Array(GRID_SIZE).fill(null);
+    state.grid[1] = "snowdrop";  // lunar
+    state.grid[2] = "fern";      // verdant
+    state.grid[4] = "lavender";  // verdant
+    state.grid[7] = "foxglove";  // solar
+    state.grid[9] = "moonbell";  // lunar
+    state.grid[14] = "foxglove"; // solar
+    state.connections = [
+      [1, 2],
+      [2, 7],
+      [1, 4],
+      [4, 9],
+      [9, 14],
+      [7, 14]
+    ];
+    saveProgress();
+    renderGrid();
+  }
+
   function getSpecimen(id) {
     return specimens.find((s) => s.id === id);
   }
@@ -767,6 +787,9 @@
     btnStayLevel.addEventListener("click", () => elLevelCompleteDialog.close());
     btnNextLevel.addEventListener("click", () => {
       elLevelCompleteDialog.close();
+      if (state.commissionIndex === 1) {
+        seedLevel2Grid();
+      }
       playCommissionMotif();
     });
   }
