@@ -242,13 +242,14 @@
       }
 
       const noteInfo = audio.getNoteInfo(spec.degree);
+      const chargeInfo = window.CHARGES[spec.charge];
       btn.innerHTML = `
         <div class="specimen-icon" style="border-color: ${unlocked ? spec.color : "transparent"}">
           <span>${unlocked ? spec.glyph : "🔒"}</span>
         </div>
         <div class="specimen-meta">
           <div class="specimen-name">${unlocked ? spec.name : "Undiscovered"}</div>
-          <div class="specimen-latin">${unlocked ? spec.latin : "Complete commissions"}</div>
+          <div class="specimen-latin">${unlocked ? `${spec.latin} • ${chargeInfo.icon} ${chargeInfo.label}` : "Complete commissions"}</div>
         </div>
         <span class="specimen-note">${unlocked ? noteInfo.note : "—"}</span>
       `;
@@ -278,9 +279,11 @@
       if (specId) {
         const spec = getSpecimen(specId);
         const noteInfo = audio.getNoteInfo(spec.degree);
+        const chargeInfo = window.CHARGES[spec.charge];
         cell.classList.add("planted");
-        cell.setAttribute("aria-label", `${spec.name} (${noteInfo.note})`);
+        cell.setAttribute("aria-label", `${spec.name} (${noteInfo.note}, ${chargeInfo.label} charge)`);
         cell.innerHTML = `
+          <span class="charge-badge" title="${chargeInfo.label} Charge">${chargeInfo.icon}</span>
           <span style="font-size: 1.85rem; filter: drop-shadow(0 0 8px ${spec.color})">${spec.glyph}</span>
           <span class="cell-note">${noteInfo.note}</span>
         `;
@@ -333,12 +336,38 @@
     if (current) {
       ringCell(idx);
     } else if (state.selectedSpecimenId && state.unlockedIds.has(state.selectedSpecimenId)) {
+      const spec = getSpecimen(state.selectedSpecimenId);
+      const row = Math.floor(idx / 4);
+      const col = idx % 4;
+
+      // Prevent matching charges on the same rail (row or column)
+      const conflictIdx = state.grid.findIndex((otherId, otherIdx) => {
+        if (!otherId) return false;
+        const otherRow = Math.floor(otherIdx / 4);
+        const otherCol = otherIdx % 4;
+        if (otherRow !== row && otherCol !== col) return false;
+        const otherSpec = getSpecimen(otherId);
+        return otherSpec && otherSpec.charge === spec.charge;
+      });
+
+      if (conflictIdx !== -1) {
+        const chargeInfo = window.CHARGES[spec.charge];
+        const cellEl = elGrid.children[idx];
+        if (cellEl) {
+          cellEl.classList.remove("blocked");
+          void cellEl.offsetWidth;
+          cellEl.classList.add("blocked");
+          setTimeout(() => cellEl.classList.remove("blocked"), 380);
+        }
+        setStatus(`Blocked: a ${chargeInfo.label} (${chargeInfo.icon}) node is already on this rail!`);
+        return;
+      }
+
       state.grid[idx] = state.selectedSpecimenId;
       saveProgress();
       renderGrid();
       ringCell(idx);
-      const spec = getSpecimen(state.selectedSpecimenId);
-      setStatus(`Planted ${spec.name} in the conservatory.`);
+      setStatus(`Planted ${spec.name} (${window.CHARGES[spec.charge].label} charge).`);
     }
   }
 

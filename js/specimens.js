@@ -1,11 +1,18 @@
 // Botanical Specimen Catalog & Harmonic Commissions
 
+window.CHARGES = {
+  solar: { id: "solar", label: "Solar", icon: "☀️", color: "#f7dc6f" },
+  lunar: { id: "lunar", label: "Lunar", icon: "🌙", color: "#8fd3f4" },
+  verdant: { id: "verdant", label: "Verdant", icon: "🍃", color: "#76d7c4" }
+};
+
 window.SPECIMENS = [
   {
     id: "moonbell",
     name: "Moonbell",
     latin: "Campanula noctis",
     degree: 0,
+    charge: "lunar",
     color: "#8fd3f4",
     glyph: "🔔",
     lore: "A nocturnal bellflower whose translucent petals chime softly when brushed by evening mist."
@@ -15,6 +22,7 @@ window.SPECIMENS = [
     name: "Spring Snowdrop",
     latin: "Galanthus vernus",
     degree: 1,
+    charge: "lunar",
     color: "#e6f2ff",
     glyph: "❄️",
     lore: "First to pierce the frost, its nodding white blossom rings with a clear, high-winter clarity."
@@ -24,6 +32,7 @@ window.SPECIMENS = [
     name: "Singing Lavender",
     latin: "Lavandula cantans",
     degree: 2,
+    charge: "verdant",
     color: "#c39bd3",
     glyph: "🪻",
     lore: "Dried spikes of this conservatory cultivar hum a warm third when placed near glass."
@@ -33,6 +42,7 @@ window.SPECIMENS = [
     name: "Golden Foxglove",
     latin: "Digitalis aurea",
     degree: 3,
+    charge: "solar",
     color: "#f7dc6f",
     glyph: "🌼",
     lore: "Each thimble-shaped bloom acts as a miniature brass resonator, sustaining golden fifths."
@@ -42,6 +52,7 @@ window.SPECIMENS = [
     name: "Silver Fern",
     latin: "Filix argentea",
     degree: 4,
+    charge: "verdant",
     color: "#76d7c4",
     glyph: "🌿",
     lore: "Its unfurling fronds shimmer like struck silver, anchoring the harmonic sixth."
@@ -51,6 +62,7 @@ window.SPECIMENS = [
     name: "Dream Poppy",
     latin: "Papaver somnium",
     degree: 5,
+    charge: "solar",
     color: "#f1948a",
     glyph: "🌺",
     lore: "A velvet-red specimen whose octave chime lulls the conservatory into quiet reverence."
@@ -60,6 +72,7 @@ window.SPECIMENS = [
     name: "Crystal Iris",
     latin: "Iris crystallina",
     degree: 6,
+    charge: "lunar",
     color: "#a9cce3",
     glyph: "💠",
     lore: "Grown in quartz-rich soil, its petals refract candlelight and ring with a crystalline upper ninth."
@@ -69,6 +82,7 @@ window.SPECIMENS = [
     name: "Glass Rose",
     latin: "Rosa vitrea",
     degree: 7,
+    charge: "solar",
     color: "#f9e79f",
     glyph: "🥀",
     lore: "The rarest pressed specimen in the Herbarium; its delicate chime crowns every chord."

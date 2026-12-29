@@ -566,6 +566,30 @@ body {
   opacity: 0.85;
 }
 
+.bell-cell .charge-badge {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  font-size: 0.72rem;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 999px;
+  background: rgba(11, 20, 17, 0.78);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+}
+
+.bell-cell.blocked {
+  border-color: #e74c3c !important;
+  box-shadow: 0 0 16px rgba(231, 76, 60, 0.55) !important;
+  animation: shake 0.28s ease;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
 .bell-cell .empty-dot {
   width: 8px;
   height: 8px;
