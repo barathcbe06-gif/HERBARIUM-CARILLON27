@@ -49,6 +49,9 @@
   const elGate = document.getElementById("greenhouse-gate");
   const elGateIcon = document.getElementById("gate-icon");
   const elGateLabel = document.getElementById("gate-label");
+  const elInfoLevel = document.getElementById("info-level");
+  const elInfoProgress = document.getElementById("info-progress");
+  const btnRestartLevel = document.getElementById("btn-restart-level");
   const btnBreeze = document.getElementById("btn-breeze");
   const btnAlmanac = document.getElementById("btn-almanac");
   const btnCloseAlmanac = document.getElementById("btn-close-almanac");
@@ -459,9 +462,11 @@
       const existing = state.connections.findIndex(([x, y]) => x === a && y === b);
       if (existing !== -1) {
         state.connections.splice(existing, 1);
+        audio.playSfx("connect");
         setStatus("Removed connecting rail.");
       } else {
         state.connections.push([a, b]);
+        audio.playSfx("connect");
         setStatus("Connected nodes with a resonant rail!");
       }
       state.connectSourceIdx = null;
@@ -508,10 +513,12 @@
           setTimeout(() => cellEl.classList.remove("blocked"), 380);
         }
         setStatus(`Blocked: a ${chargeInfo.label} (${chargeInfo.icon}) node is already on this rail!`);
+        audio.playSfx("error");
         return;
       }
 
       state.grid[idx] = state.selectedSpecimenId;
+      audio.playSfx("plant");
       saveProgress();
       renderGrid();
       ringCell(idx);
@@ -519,8 +526,19 @@
     }
   }
 
+  function updateInfoPanel() {
+    const comm = commissions[state.commissionIndex];
+    if (elInfoLevel) {
+      elInfoLevel.textContent = `${state.commissionIndex + 1} / ${commissions.length}`;
+    }
+    if (elInfoProgress && comm) {
+      elInfoProgress.textContent = `${state.playerSequence.length} / ${comm.sequence.length} notes`;
+    }
+  }
+
   // Commission Logic
   function renderCommissionBanner() {
+    updateInfoPanel();
     if (state.mode !== "commissions") {
       elBanner.classList.add("hidden");
       return;
@@ -559,6 +577,7 @@
 
     if (degree === expected) {
       state.playerSequence.push(degree);
+      updateInfoPanel();
       if (state.playerSequence.length === comm.sequence.length) {
         if (comm.targetContamination !== undefined && state.contamination > comm.targetContamination) {
           setStatus(`Motif matched! Purify Spores to ≤ ${comm.targetContamination}% (ring bells or play a chord) to finish!`);
@@ -605,6 +624,7 @@
       }
     } else {
       state.playerSequence = [];
+      updateInfoPanel();
       updateContamination(8);
       setStatus("A discordant note — listen to the motif again or retry from the first bell.");
     }
@@ -719,6 +739,7 @@
         elGate.classList.add("open");
         elGateIcon.textContent = "🔓";
         elGateLabel.textContent = "Sanctum Gate Unlocked — Conservatory in Full Resonance!";
+        audio.playSfx("unlock");
       }
       setStatus(`✨ Harmonic Chord Resonated: ${noteNames} — Gate Unlocked!`);
       updateContamination(-12);
@@ -732,10 +753,30 @@
     state.connections = [];
     state.connectSourceIdx = null;
     state.playerSequence = [];
+    updateInfoPanel();
     saveProgress();
     renderGrid();
     setStatus("Cleared the conservatory grid.");
   });
+
+  if (btnRestartLevel) {
+    btnRestartLevel.addEventListener("click", () => {
+      state.playerSequence = [];
+      state.connectSourceIdx = null;
+      state.contamination = 24;
+      updateContamination(0);
+      if (state.commissionIndex === 1) {
+        seedLevel2Grid();
+      } else {
+        state.grid = Array(GRID_SIZE).fill(null);
+        seedStarterGrid();
+        saveProgress();
+        renderGrid();
+      }
+      updateInfoPanel();
+      setStatus(`Restarted Level ${state.commissionIndex + 1}.`);
+    });
+  }
 
   btnBreeze.addEventListener("click", toggleBreeze);
 
@@ -774,6 +815,7 @@
   // Main Menu & Modal Listeners
   btnMenuPlay.addEventListener("click", () => {
     audio.ensureContext();
+    audio.startAmbientMusic();
     elMainMenu.classList.add("hidden");
     elGameShell.classList.remove("hidden");
     resizeCanvas();

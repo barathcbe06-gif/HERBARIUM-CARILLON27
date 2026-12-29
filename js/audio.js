@@ -5,6 +5,8 @@ class CarillonAudio {
     this.ctx = null;
     this.muted = false;
     this.scale = "pentatonic";
+    this.ambientGain = null;
+    this.ambientStarted = false;
 
     // Frequencies (Hz) for 8 bell degrees across 3 scales
     this.scales = {
@@ -64,7 +66,86 @@ class CarillonAudio {
 
   toggleMute() {
     this.muted = !this.muted;
+    if (this.ambientGain && this.ctx) {
+      this.ambientGain.gain.setTargetAtTime(this.muted ? 0 : 0.045, this.ctx.currentTime, 0.15);
+    }
     return this.muted;
+  }
+
+  startAmbientMusic() {
+    if (this.ambientStarted) return;
+    this.ensureContext();
+    this.ambientStarted = true;
+
+    const now = this.ctx.currentTime;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.setValueAtTime(520, now);
+
+    this.ambientGain = this.ctx.createGain();
+    this.ambientGain.gain.setValueAtTime(this.muted ? 0 : 0.045, now);
+
+    filter.connect(this.ambientGain);
+    this.ambientGain.connect(this.ctx.destination);
+
+    // Warm conservatory pad chord (C3, G3, E4)
+    [130.81, 196.0, 329.63].forEach((freq, i) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = i === 0 ? "sine" : "triangle";
+      osc.frequency.setValueAtTime(freq, now);
+      osc.detune.setValueAtTime((i - 1) * 4, now);
+      osc.connect(filter);
+      osc.start(now);
+    });
+  }
+
+  playSfx(type) {
+    if (this.muted) return;
+    this.ensureContext();
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+
+    if (type === "plant") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.12);
+      g.gain.setValueAtTime(0.12, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    } else if (type === "connect") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(587.33, now);
+      osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+      g.gain.setValueAtTime(0.1, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.14);
+    } else if (type === "error") {
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(95, now + 0.18);
+      g.gain.setValueAtTime(0.14, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+      osc.connect(g).connect(this.ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.2);
+    } else if (type === "unlock") {
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+        const o = this.ctx.createOscillator();
+        const og = this.ctx.createGain();
+        o.type = "sine";
+        o.frequency.setValueAtTime(f, now + idx * 0.08);
+        og.gain.setValueAtTime(0.12, now + idx * 0.08);
+        og.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.45);
+        o.connect(og).connect(this.ctx.destination);
+        o.start(now + idx * 0.08);
+        o.stop(now + idx * 0.08 + 0.46);
+      });
+    }
   }
 
   playBell(degreeIndex, duration = 2.1, gainLevel = 0.22) {
