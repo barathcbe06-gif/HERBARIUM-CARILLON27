@@ -671,8 +671,50 @@ body {
   .conservatory-layout {
     grid-template-columns: 1fr;
   }
+
+  .specimen-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    max-height: 220px;
+  }
+
   .carillon-grid {
-    grid-template-columns: repeat(4, minmax(64px, 84px));
+    grid-template-columns: repeat(4, minmax(64px, 88px));
     gap: 10px;
+  }
+}
+
+@media (max-width: 540px) {
+  .app-shell {
+    padding: 12px;
+    gap: 12px;
+  }
+
+  .top-bar {
+    padding: 12px 14px;
+  }
+
+  .top-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .stage-panel {
+    padding: 14px;
+  }
+
+  .grid-wrapper {
+    min-height: 300px;
+    padding: 8px;
+  }
+
+  .carillon-grid {
+    grid-template-columns: repeat(4, minmax(56px, 72px));
+    gap: 8px;
+  }
+
+  .commission-actions {
+    width: 100%;
+    justify-content: flex-end;
   }
 }
