@@ -113,7 +113,15 @@
         <!-- Status / Note Bar -->
         <div class="status-bar">
           <span id="status-message">Select a specimen from the Folio or click any bell to ring.</span>
-          <span id="last-note" class="note-pill">♪ —</span>
+          <div class="status-right">
+            <div class="contamination-pill" title="Greenhouse Spore Contamination">
+              <span>Spores: <strong id="contamination-text">24%</strong></span>
+              <div class="contamination-track">
+                <div id="contamination-fill" class="contamination-fill" style="width: 24%"></div>
+              </div>
+            </div>
+            <span id="last-note" class="note-pill">♪ —</span>
+          </div>
         </div>
       </section>
     </main>

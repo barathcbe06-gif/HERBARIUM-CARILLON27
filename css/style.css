@@ -683,6 +683,36 @@ body {
   color: var(--muted);
 }
 
+.status-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+
+.contamination-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.contamination-track {
+  width: 68px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+  border: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.contamination-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #4fd1a5, #f7dc6f, #e74c3c);
+  transition: width 0.35s ease;
+}
+
 .note-pill {
   font-family: var(--font-serif);
   color: var(--gold-light);

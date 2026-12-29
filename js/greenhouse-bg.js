@@ -19,6 +19,21 @@
     alpha: 0.25 + Math.random() * 0.55
   }));
 
+  // Floating greenhouse spores
+  let contamination = 24;
+  window.setContaminationLevel = (lvl) => {
+    contamination = Math.max(0, Math.min(100, lvl));
+  };
+
+  const spores = Array.from({ length: 28 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 2 + Math.random() * 3.2,
+    phase: Math.random() * Math.PI * 2,
+    vx: (Math.random() - 0.5) * 0.00025,
+    vy: (Math.random() - 0.5) * 0.0002
+  }));
+
   function resize() {
     width = window.innerWidth;
     height = window.innerHeight;
@@ -179,11 +194,35 @@
     });
   }
 
+  function drawSpores() {
+    const activeCount = Math.max(6, Math.round((contamination / 100) * spores.length));
+    for (let i = 0; i < activeCount; i++) {
+      const s = spores[i];
+      s.x += s.vx + Math.sin(time * 0.001 + s.phase) * 0.00012;
+      s.y += s.vy;
+      if (s.y < -0.03) s.y = 1.03;
+      if (s.y > 1.03) s.y = -0.03;
+      if (s.x < -0.03) s.x = 1.03;
+      if (s.x > 1.03) s.x = -0.03;
+
+      const pulse = 0.3 + 0.35 * Math.sin(time * 0.003 + s.phase);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(s.x * width, s.y * height, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(163, 230, 185, ${pulse})`;
+      ctx.shadowColor = "rgba(118, 215, 196, 0.7)";
+      ctx.shadowBlur = 8;
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
   function render(now) {
     time = now;
     drawGlassArchitecture();
     drawBotanicals();
     drawMotes();
+    drawSpores();
     requestAnimationFrame(render);
   }
 

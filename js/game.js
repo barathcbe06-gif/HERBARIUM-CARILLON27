@@ -20,6 +20,7 @@
     breezeActive: false,
     breezeTimer: null,
     breezeCursor: 0,
+    contamination: 24,
     connectSourceIdx: null,
     connections: [], // array of [idxA, idxB]
     grid: Array(GRID_SIZE).fill(null) // stores specimenId or null
@@ -31,6 +32,8 @@
   const elSpecimenCount = document.getElementById("specimen-count");
   const elStatus = document.getElementById("status-message");
   const elLastNote = document.getElementById("last-note");
+  const elContamText = document.getElementById("contamination-text");
+  const elContamFill = document.getElementById("contamination-fill");
   const elBanner = document.getElementById("commission-banner");
   const elCommTag = document.getElementById("commission-level");
   const elCommTitle = document.getElementById("commission-title");
@@ -282,6 +285,16 @@
     elStatus.textContent = msg;
   }
 
+  function updateContamination(delta) {
+    state.contamination = Math.max(0, Math.min(100, state.contamination + delta));
+    const pct = Math.round(state.contamination);
+    if (elContamText) elContamText.textContent = `${pct}%`;
+    if (elContamFill) elContamFill.style.width = `${pct}%`;
+    if (typeof window.setContaminationLevel === "function") {
+      window.setContaminationLevel(pct);
+    }
+  }
+
   // Render Folio
   function renderFolio() {
     elSpecimenList.innerHTML = "";
@@ -371,6 +384,7 @@
 
     spawnRipple(idx, spec.color, noteInfo.note);
     elLastNote.textContent = `♪ ${noteInfo.note} (${spec.name})`;
+    updateContamination(-1.5);
 
     if (!fromMotif && state.mode === "commissions" && !state.isPlayingMotif) {
       checkCommissionInput(spec.degree);
@@ -529,6 +543,7 @@
       }
     } else {
       state.playerSequence = [];
+      updateContamination(8);
       setStatus("A discordant note — listen to the motif again or retry from the first bell.");
     }
   }
@@ -644,6 +659,7 @@
         elGateLabel.textContent = "Sanctum Gate Unlocked — Conservatory in Full Resonance!";
       }
       setStatus(`✨ Harmonic Chord Resonated: ${noteNames} — Gate Unlocked!`);
+      updateContamination(-12);
     } else {
       setStatus(`Played ${noteNames}. Connect 3+ different notes to form a full harmonic chord!`);
     }
