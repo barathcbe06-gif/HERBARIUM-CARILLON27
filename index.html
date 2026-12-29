@@ -127,6 +127,20 @@
     </main>
   </div>
 
+  <!-- Level Completion Screen -->
+  <dialog id="level-complete-dialog" class="almanac-dialog">
+    <div class="dialog-header">
+      <h2 id="lc-title">✨ Level Complete!</h2>
+      <button id="btn-close-lc" class="icon-btn" aria-label="Close">✕</button>
+    </div>
+    <p id="lc-desc" class="dialog-subtitle">The conservatory resonates in pure harmony.</p>
+    <div id="lc-unlock" class="almanac-card" style="margin-bottom: 16px;"></div>
+    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+      <button id="btn-stay-level" class="ghost-btn">Stay Here</button>
+      <button id="btn-next-level" class="primary-btn">Next Level ▶</button>
+    </div>
+  </dialog>
+
   <!-- Almanac Modal -->
   <dialog id="almanac-dialog" class="almanac-dialog">
     <div class="dialog-header">

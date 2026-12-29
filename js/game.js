@@ -71,6 +71,13 @@
   const btnCloseSettings = document.getElementById("btn-close-settings");
   const elInstructionsDialog = document.getElementById("instructions-dialog");
   const btnCloseInstructions = document.getElementById("btn-close-instructions");
+  const elLevelCompleteDialog = document.getElementById("level-complete-dialog");
+  const elLcTitle = document.getElementById("lc-title");
+  const elLcDesc = document.getElementById("lc-desc");
+  const elLcUnlock = document.getElementById("lc-unlock");
+  const btnCloseLc = document.getElementById("btn-close-lc");
+  const btnStayLevel = document.getElementById("btn-stay-level");
+  const btnNextLevel = document.getElementById("btn-next-level");
   const selectSettingsScale = document.getElementById("settings-scale");
   const btnSettingsMute = document.getElementById("settings-mute");
   const btnResetSave = document.getElementById("btn-reset-save");
@@ -538,6 +545,22 @@
         } else {
           setStatus("✨ Commission complete! The conservatory resonates in harmony.");
         }
+
+        // Show Level Completion Screen
+        if (elLevelCompleteDialog) {
+          elLcTitle.textContent = `✨ ${comm.tag} Complete!`;
+          elLcDesc.textContent = `You mastered "${comm.title}".`;
+          if (unlockedSpec) {
+            const noteInfo = audio.getNoteInfo(unlockedSpec.degree);
+            elLcUnlock.innerHTML = `
+              <div style="font-size: 1.6rem">${unlockedSpec.glyph}</div>
+              <h4>Unlocked: ${unlockedSpec.name}</h4>
+              <div class="latin">${unlockedSpec.latin} • ${noteInfo.note}</div>
+              <p>${unlockedSpec.lore}</p>
+            `;
+          }
+          elLevelCompleteDialog.showModal();
+        }
       } else {
         setStatus(`Harmony ${state.playerSequence.length} / ${comm.sequence.length} matched...`);
       }
@@ -738,6 +761,15 @@
   btnCloseInstructions.addEventListener("click", () => {
     elInstructionsDialog.close();
   });
+
+  if (btnCloseLc) {
+    btnCloseLc.addEventListener("click", () => elLevelCompleteDialog.close());
+    btnStayLevel.addEventListener("click", () => elLevelCompleteDialog.close());
+    btnNextLevel.addEventListener("click", () => {
+      elLevelCompleteDialog.close();
+      playCommissionMotif();
+    });
+  }
 
   btnResetSave.addEventListener("click", () => {
     localStorage.removeItem(STORAGE_KEY);
