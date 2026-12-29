@@ -20,6 +20,8 @@
     breezeActive: false,
     breezeTimer: null,
     breezeCursor: 0,
+    connectSourceIdx: null,
+    connections: [], // array of [idxA, idxB]
     grid: Array(GRID_SIZE).fill(null) // stores specimenId or null
   };
 
@@ -46,6 +48,7 @@
   const btnMute = document.getElementById("btn-mute");
   const selectScale = document.getElementById("scale-select");
   const btnToolPlay = document.getElementById("btn-tool-play");
+  const btnToolConnect = document.getElementById("btn-tool-connect");
   const btnToolPrune = document.getElementById("btn-tool-prune");
   const elAlmanacDialog = document.getElementById("almanac-dialog");
   const elAlmanacGrid = document.getElementById("almanac-grid");
@@ -123,11 +126,49 @@
     });
   }
 
+  function drawConnections() {
+    if (!state.connections.length) return;
+    const canvasRect = elCanvas.getBoundingClientRect();
+
+    ctx.save();
+    state.connections.forEach(([a, b]) => {
+      const cellA = elGrid.children[a];
+      const cellB = elGrid.children[b];
+      if (!cellA || !cellB) return;
+
+      const rA = cellA.getBoundingClientRect();
+      const rB = cellB.getBoundingClientRect();
+      const x1 = rA.left - canvasRect.left + rA.width / 2;
+      const y1 = rA.top - canvasRect.top + rA.height / 2;
+      const x2 = rB.left - canvasRect.left + rB.width / 2;
+      const y2 = rB.top - canvasRect.top + rB.height / 2;
+
+      // Outer glow rail
+      ctx.strokeStyle = "rgba(79, 209, 165, 0.28)";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // Crisp inner brass rail
+      ctx.strokeStyle = "rgba(240, 215, 140, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+    });
+    ctx.restore();
+  }
+
   function animateFX(now = performance.now()) {
     const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
     lastFrameTime = now;
 
     ctx.clearRect(0, 0, elCanvas.width, elCanvas.height);
+    drawConnections();
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i];
       rp.r += 1.9;
@@ -191,6 +232,9 @@
       if (Array.isArray(data.grid) && data.grid.length === GRID_SIZE) {
         state.grid = data.grid;
       }
+      if (Array.isArray(data.connections)) {
+        state.connections = data.connections;
+      }
     } catch {
       // Ignore corrupt save
     }
@@ -203,6 +247,7 @@
         JSON.stringify({
           unlockedIds: Array.from(state.unlockedIds),
           commissionIndex: state.commissionIndex,
+          connections: state.connections,
           grid: state.grid
         })
       );
@@ -217,6 +262,12 @@
     state.grid[6] = "lavender";
     state.grid[9] = "snowdrop";
     state.grid[10] = "foxglove";
+    state.connections = [
+      [5, 6],
+      [6, 10],
+      [10, 9],
+      [9, 5]
+    ];
   }
 
   function getSpecimen(id) {
@@ -281,6 +332,9 @@
         const noteInfo = audio.getNoteInfo(spec.degree);
         const chargeInfo = window.CHARGES[spec.charge];
         cell.classList.add("planted");
+        if (state.connectSourceIdx === idx) {
+          cell.classList.add("connect-source");
+        }
         cell.setAttribute("aria-label", `${spec.name} (${noteInfo.note}, ${chargeInfo.label} charge)`);
         cell.innerHTML = `
           <span class="charge-badge" title="${chargeInfo.label} Charge">${chargeInfo.icon}</span>
@@ -323,9 +377,43 @@
     moveKeeperToCell(idx);
     const current = state.grid[idx];
 
+    if (state.tool === "connect") {
+      if (!current) {
+        setStatus("Select a planted node to connect.");
+        return;
+      }
+      if (state.connectSourceIdx === null) {
+        state.connectSourceIdx = idx;
+        renderGrid();
+        setStatus("Select a second planted node to toggle a connecting rail.");
+        return;
+      }
+      if (state.connectSourceIdx === idx) {
+        state.connectSourceIdx = null;
+        renderGrid();
+        setStatus("Connection cancelled.");
+        return;
+      }
+      const a = Math.min(state.connectSourceIdx, idx);
+      const b = Math.max(state.connectSourceIdx, idx);
+      const existing = state.connections.findIndex(([x, y]) => x === a && y === b);
+      if (existing !== -1) {
+        state.connections.splice(existing, 1);
+        setStatus("Removed connecting rail.");
+      } else {
+        state.connections.push([a, b]);
+        setStatus("Connected nodes with a resonant rail!");
+      }
+      state.connectSourceIdx = null;
+      saveProgress();
+      renderGrid();
+      return;
+    }
+
     if (state.tool === "prune") {
       if (current) {
         state.grid[idx] = null;
+        state.connections = state.connections.filter(([a, b]) => a !== idx && b !== idx);
         saveProgress();
         renderGrid();
         setStatus("Pruned bell-jar.");
@@ -466,6 +554,7 @@
 
   function updateToolButtons() {
     btnToolPlay.classList.toggle("active", state.tool === "play");
+    btnToolConnect.classList.toggle("active", state.tool === "connect");
     btnToolPrune.classList.toggle("active", state.tool === "prune");
   }
 
@@ -509,6 +598,8 @@
 
   btnClearGrid.addEventListener("click", () => {
     state.grid.fill(null);
+    state.connections = [];
+    state.connectSourceIdx = null;
     state.playerSequence = [];
     saveProgress();
     renderGrid();
@@ -595,13 +686,25 @@
 
   btnToolPlay.addEventListener("click", () => {
     state.tool = "play";
+    state.connectSourceIdx = null;
     updateToolButtons();
+    renderGrid();
     setStatus("Ring / Plant tool active.");
+  });
+
+  btnToolConnect.addEventListener("click", () => {
+    state.tool = "connect";
+    state.connectSourceIdx = null;
+    updateToolButtons();
+    renderGrid();
+    setStatus("Connect tool active: click two planted nodes to add or remove a rail.");
   });
 
   btnToolPrune.addEventListener("click", () => {
     state.tool = "prune";
+    state.connectSourceIdx = null;
     updateToolButtons();
+    renderGrid();
     setStatus("Prune tool active: click a planted bell-jar to remove it.");
   });
 

@@ -427,9 +427,14 @@ body {
 
 .tool-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin-top: 4px;
+}
+
+.bell-cell.connect-source {
+  border-color: var(--emerald-glow) !important;
+  box-shadow: 0 0 18px rgba(79, 209, 165, 0.6) !important;
 }
 
 .tool-btn {
