@@ -41,6 +41,7 @@
   const btnModeComm = document.getElementById("btn-mode-commissions");
   const btnModeZen = document.getElementById("btn-mode-zen");
   const btnListen = document.getElementById("btn-listen");
+  const btnPlayChord = document.getElementById("btn-play-chord");
   const btnClearGrid = document.getElementById("btn-clear-grid");
   const btnBreeze = document.getElementById("btn-breeze");
   const btnAlmanac = document.getElementById("btn-almanac");
@@ -595,6 +596,50 @@
   });
 
   btnListen.addEventListener("click", playCommissionMotif);
+
+  btnPlayChord.addEventListener("click", () => {
+    // Collect all nodes connected by rails (or all planted nodes if none connected)
+    const connectedSet = new Set();
+    state.connections.forEach(([a, b]) => {
+      if (state.grid[a] && state.grid[b]) {
+        connectedSet.add(a);
+        connectedSet.add(b);
+      }
+    });
+
+    const targetIndices =
+      connectedSet.size > 0
+        ? Array.from(connectedSet)
+        : state.grid.map((v, i) => (v ? i : -1)).filter((i) => i !== -1);
+
+    if (targetIndices.length === 0) {
+      setStatus("Plant some flower nodes first to play a chord.");
+      return;
+    }
+
+    const degrees = targetIndices.map((idx) => getSpecimen(state.grid[idx]).degree);
+    const uniqueDegrees = Array.from(new Set(degrees));
+    const notes = audio.playChord(degrees);
+
+    targetIndices.forEach((idx, i) => {
+      setTimeout(() => {
+        const spec = getSpecimen(state.grid[idx]);
+        const noteInfo = audio.getNoteInfo(spec.degree);
+        spawnRipple(idx, spec.color, noteInfo.note);
+      }, i * 45);
+    });
+
+    const noteNames = notes.map((n) => n.note).join(" + ");
+    elLastNote.textContent = `♪ ${noteNames}`;
+
+    if (uniqueDegrees.length >= 3) {
+      // Celebratory harmonic chord chime
+      setTimeout(() => audio.playBell(uniqueDegrees[0] + 5, 1.4, 0.14), 260);
+      setStatus(`✨ Harmonic Chord Resonated: ${noteNames}`);
+    } else {
+      setStatus(`Played ${noteNames}. Connect 3+ different notes to form a full harmonic chord!`);
+    }
+  });
 
   btnClearGrid.addEventListener("click", () => {
     state.grid.fill(null);

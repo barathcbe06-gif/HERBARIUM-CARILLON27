@@ -105,6 +105,22 @@ class CarillonAudio {
 
     return { freq, note };
   }
+
+  playChord(degrees, staggerMs = 45) {
+    if (this.muted || !degrees.length) {
+      return degrees.map((d) => this.getNoteInfo(d));
+    }
+    this.ensureContext();
+    const notes = [];
+    degrees.forEach((deg, idx) => {
+      const info = this.getNoteInfo(deg);
+      notes.push(info);
+      setTimeout(() => {
+        this.playBell(deg, 2.4, 0.16);
+      }, idx * staggerMs);
+    });
+    return notes;
+  }
 }
 
 window.CarillonAudio = CarillonAudio;
