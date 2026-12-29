@@ -65,13 +65,25 @@
   const btnSettingsMute = document.getElementById("settings-mute");
   const btnResetSave = document.getElementById("btn-reset-save");
 
-  // Particle FX
+  // Particle FX & Playable Character
   const ripples = [];
+  const keeper = new window.ConservatoryKeeper();
+  let lastFrameTime = performance.now();
 
   function resizeCanvas() {
     const rect = elCanvas.parentElement.getBoundingClientRect();
     elCanvas.width = rect.width;
     elCanvas.height = rect.height;
+  }
+
+  function moveKeeperToCell(cellIndex) {
+    const cellEl = elGrid.children[cellIndex];
+    if (!cellEl) return;
+    const canvasRect = elCanvas.getBoundingClientRect();
+    const cellRect = cellEl.getBoundingClientRect();
+    const x = cellRect.left - canvasRect.left + cellRect.width / 2;
+    const y = cellRect.top - canvasRect.top + cellRect.height / 2;
+    keeper.moveTo(x, y);
   }
 
   function spawnRipple(cellIndex, color) {
@@ -84,7 +96,10 @@
     ripples.push({ x, y, r: 12, maxR: 78, alpha: 0.9, color });
   }
 
-  function animateFX() {
+  function animateFX(now = performance.now()) {
+    const dt = Math.min(0.05, (now - lastFrameTime) / 1000);
+    lastFrameTime = now;
+
     ctx.clearRect(0, 0, elCanvas.width, elCanvas.height);
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i];
@@ -101,6 +116,10 @@
         ripples.splice(i, 1);
       }
     }
+
+    keeper.update(dt, elCanvas.width, elCanvas.height);
+    keeper.draw(ctx);
+
     requestAnimationFrame(animateFX);
   }
 
@@ -245,6 +264,7 @@
   }
 
   function handleCellClick(idx) {
+    moveKeeperToCell(idx);
     const current = state.grid[idx];
 
     if (state.tool === "prune") {
@@ -513,6 +533,37 @@
   });
 
   window.addEventListener("resize", resizeCanvas);
+
+  // Keyboard controls for playable character (WASD / Arrows + Space/Enter to interact)
+  window.addEventListener("keydown", (e) => {
+    if (elGameShell.classList.contains("hidden")) return;
+    if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(e.key)) {
+      e.preventDefault();
+    }
+    keeper.keys.add(e.key);
+
+    if (e.key === " " || e.key === "Enter") {
+      // Find nearest bell-jar to the character
+      const canvasRect = elCanvas.getBoundingClientRect();
+      let bestIdx = 0;
+      let bestDist = Infinity;
+      Array.from(elGrid.children).forEach((cellEl, idx) => {
+        const rect = cellEl.getBoundingClientRect();
+        const cx = rect.left - canvasRect.left + rect.width / 2;
+        const cy = rect.top - canvasRect.top + rect.height / 2;
+        const d = Math.hypot(cx - keeper.x, cy - keeper.y);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = idx;
+        }
+      });
+      handleCellClick(bestIdx);
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    keeper.keys.delete(e.key);
+  });
 
   // Init
   loadSave();
