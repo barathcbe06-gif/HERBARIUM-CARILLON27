@@ -81,6 +81,11 @@
   const btnCloseLc = document.getElementById("btn-close-lc");
   const btnStayLevel = document.getElementById("btn-stay-level");
   const btnNextLevel = document.getElementById("btn-next-level");
+  const elOutcomeDialog = document.getElementById("outcome-dialog");
+  const elOutcomeTitle = document.getElementById("outcome-title");
+  const elOutcomeDesc = document.getElementById("outcome-desc");
+  const btnOutcomeHome = document.getElementById("btn-outcome-home");
+  const btnOutcomeAgain = document.getElementById("btn-outcome-again");
   const selectSettingsScale = document.getElementById("settings-scale");
   const btnSettingsMute = document.getElementById("settings-mute");
   const btnResetSave = document.getElementById("btn-reset-save");
@@ -338,6 +343,12 @@
     if (typeof window.setContaminationLevel === "function") {
       window.setContaminationLevel(pct);
     }
+    if (pct >= 100 && elOutcomeDialog && !elOutcomeDialog.open && !elGameShell.classList.contains("hidden")) {
+      audio.playSfx("error");
+      elOutcomeTitle.textContent = "🍂 Conservatory Overgrown";
+      elOutcomeDesc.textContent = "Spore contamination reached 100%. Ring bells and play harmonic chords to purify the air!";
+      elOutcomeDialog.showModal();
+    }
   }
 
   // Render Folio
@@ -590,7 +601,8 @@
           state.unlockedIds.add(unlockedSpec.id);
         }
 
-        if (state.commissionIndex < commissions.length - 1) {
+        const isFinalLevel = state.commissionIndex === commissions.length - 1;
+        if (!isFinalLevel) {
           state.commissionIndex++;
         }
         state.playerSequence = [];
@@ -604,8 +616,12 @@
           setStatus("✨ Commission complete! The conservatory resonates in harmony.");
         }
 
-        // Show Level Completion Screen
-        if (elLevelCompleteDialog) {
+        if (isFinalLevel && elOutcomeDialog) {
+          audio.playSfx("unlock");
+          elOutcomeTitle.textContent = "🏆 Conservatory Mastered!";
+          elOutcomeDesc.textContent = "You completed all commissions and unlocked the rare Glass Rose!";
+          elOutcomeDialog.showModal();
+        } else if (elLevelCompleteDialog) {
           elLcTitle.textContent = `✨ ${comm.tag} Complete!`;
           elLcDesc.textContent = `You mastered "${comm.title}".`;
           if (unlockedSpec) {
@@ -842,6 +858,37 @@
   btnCloseInstructions.addEventListener("click", () => {
     elInstructionsDialog.close();
   });
+
+  if (btnOutcomeAgain && btnOutcomeHome) {
+    const resetForPlayAgain = () => {
+      state.playerSequence = [];
+      state.connectSourceIdx = null;
+      state.contamination = 24;
+      updateContamination(0);
+      if (state.commissionIndex === commissions.length - 1) {
+        state.commissionIndex = 0;
+      }
+      state.grid = Array(GRID_SIZE).fill(null);
+      seedStarterGrid();
+      saveProgress();
+      renderFolio();
+      renderGrid();
+      renderCommissionBanner();
+      updateInfoPanel();
+      elOutcomeDialog.close();
+    };
+
+    btnOutcomeAgain.addEventListener("click", () => {
+      resetForPlayAgain();
+      setStatus("Conservatory reset — ready to play again!");
+    });
+
+    btnOutcomeHome.addEventListener("click", () => {
+      resetForPlayAgain();
+      elGameShell.classList.add("hidden");
+      elMainMenu.classList.remove("hidden");
+    });
+  }
 
   if (btnCloseLc) {
     btnCloseLc.addEventListener("click", () => elLevelCompleteDialog.close());
