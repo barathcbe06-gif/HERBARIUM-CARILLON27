@@ -22,7 +22,7 @@ class ConservatoryKeeper {
     this.targetY = y;
   }
 
-  update(dt, boundsWidth, boundsHeight) {
+  update(dt, boundsWidth, boundsHeight, obstacles = []) {
     let dx = 0;
     let dy = 0;
 
@@ -66,10 +66,36 @@ class ConservatoryKeeper {
       this.facing = this.vx > 0 ? 1 : -1;
     }
 
-    // Clamp within stage bounds
+    // Clamp within stage walls and zero velocity on impact
     const pad = 26;
-    this.x = Math.max(pad, Math.min(boundsWidth - pad, this.x));
-    this.y = Math.max(pad + 16, Math.min(boundsHeight - pad, this.y));
+    if (this.x <= pad) {
+      this.x = pad;
+      if (this.vx < 0) this.vx = 0;
+    } else if (this.x >= boundsWidth - pad) {
+      this.x = boundsWidth - pad;
+      if (this.vx > 0) this.vx = 0;
+    }
+    if (this.y <= pad + 16) {
+      this.y = pad + 16;
+      if (this.vy < 0) this.vy = 0;
+    } else if (this.y >= boundsHeight - pad) {
+      this.y = boundsHeight - pad;
+      if (this.vy > 0) this.vy = 0;
+    }
+
+    // Circle-vs-circle collision against planted bell-jar objects
+    const playerRadius = 14;
+    for (const obs of obstacles) {
+      const ox = this.x - obs.x;
+      const oy = this.y - obs.y;
+      const dist = Math.hypot(ox, oy);
+      const minDist = playerRadius + obs.r;
+      if (dist > 0 && dist < minDist) {
+        const push = minDist - dist;
+        this.x += (ox / dist) * push;
+        this.y += (oy / dist) * push;
+      }
+    }
 
     if (this.isWalking) {
       this.walkCycle += dt * 11;

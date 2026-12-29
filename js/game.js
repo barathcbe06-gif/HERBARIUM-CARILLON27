@@ -225,7 +225,22 @@
       }
     }
 
-    keeper.update(dt, elCanvas.width, elCanvas.height);
+    // Build collision obstacles from planted bell-jars
+    const canvasRect = elCanvas.getBoundingClientRect();
+    const obstacles = [];
+    state.grid.forEach((specId, idx) => {
+      if (!specId) return;
+      const cellEl = elGrid.children[idx];
+      if (!cellEl) return;
+      const r = cellEl.getBoundingClientRect();
+      obstacles.push({
+        x: r.left - canvasRect.left + r.width / 2,
+        y: r.top - canvasRect.top + r.height / 2,
+        r: Math.min(r.width, r.height) * 0.32
+      });
+    });
+
+    keeper.update(dt, elCanvas.width, elCanvas.height, obstacles);
     keeper.draw(ctx);
 
     requestAnimationFrame(animateFX);
