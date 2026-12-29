@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Herbarium Carillon — Botanical Bell Garden</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="greenhouse-bg" aria-hidden="true"></canvas>
+  <div class="app-shell">
+    <!-- Top Conservatory Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-emblem" aria-hidden="true">❖</span>
+        <div>
+          <h1>Herbarium Carillon</h1>
+          <p class="subtitle">Botanical Bell Garden &amp; Harmonic Conservatory</p>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <div class="mode-switch" role="tablist" aria-label="Game Mode">
+          <button id="btn-mode-commissions" class="mode-btn active" role="tab" aria-selected="true">Commissions</button>
+          <button id="btn-mode-zen" class="mode-btn" role="tab" aria-selected="false">Zen Garden</button>
+        </div>
+
+        <label class="control-pill" title="Musical Scale">
+          <span>Scale</span>
+          <select id="scale-select">
+            <option value="pentatonic">Moon Pentatonic</option>
+            <option value="lydian">Sunlit Lydian</option>
+            <option value="dorian">Moss Dorian</option>
+          </select>
+        </label>
+
+        <button id="btn-breeze" class="action-btn" title="Toggle Wind Breeze (Auto-Arpeggiator)">
+          <span class="dot"></span> Wind Breeze
+        </button>
+
+        <button id="btn-almanac" class="action-btn">Almanac</button>
+        <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="conservatory-layout">
+      <!-- Left Sidebar: Herbarium Folio (Specimen Palette) -->
+      <aside class="folio-panel" aria-label="Herbarium Folio">
+        <div class="panel-header">
+          <h2>Herbarium Folio</h2>
+          <span id="specimen-count" class="badge">4 / 8</span>
+        </div>
+        <p class="panel-hint">Select a specimen, then click a glass bell-jar to plant it. Click a planted bell to ring it.</p>
+
+        <div id="specimen-list" class="specimen-list"></div>
+
+        <div class="tool-row">
+          <button id="btn-tool-play" class="tool-btn active" data-tool="play">🔔 Ring</button>
+          <button id="btn-tool-prune" class="tool-btn" data-tool="prune">✂️ Prune</button>
+        </div>
+      </aside>
+
+      <!-- Center: Carillon Soundboard Grid -->
+      <section class="stage-panel" aria-label="Carillon Soundboard">
+        <!-- Commission / Puzzle Banner -->
+        <div id="commission-banner" class="commission-banner">
+          <div class="commission-info">
+            <span class="commission-tag" id="commission-level">Commission I</span>
+            <h3 id="commission-title">The First Awakening</h3>
+            <p id="commission-desc">Listen to the carillon motif, then plant &amp; ring the matching bells in order.</p>
+          </div>
+          <div class="commission-actions">
+            <button id="btn-listen" class="primary-btn">▶ Listen Motif</button>
+            <button id="btn-clear-grid" class="ghost-btn">Clear Grid</button>
+          </div>
+        </div>
+
+        <!-- Resonance Grid -->
+        <div class="grid-wrapper">
+          <canvas id="fx-canvas" aria-hidden="true"></canvas>
+          <div id="carillon-grid" class="carillon-grid" role="grid" aria-label="Botanical Bell Grid"></div>
+        </div>
+
+        <!-- Status / Note Bar -->
+        <div class="status-bar">
+          <span id="status-message">Select a specimen from the Folio or click any bell to ring.</span>
+          <span id="last-note" class="note-pill">♪ —</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Almanac Modal -->
+  <dialog id="almanac-dialog" class="almanac-dialog">
+    <div class="dialog-header">
+      <h2>Conservatory Almanac</h2>
+      <button id="btn-close-almanac" class="icon-btn" aria-label="Close Almanac">✕</button>
+    </div>
+    <p class="dialog-subtitle">Pressed specimens &amp; acoustic notes discovered in your conservatory.</p>
+    <div id="almanac-grid" class="almanac-grid"></div>
+  </dialog>
+
+  <script src="js/greenhouse-bg.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/specimens.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,446 @@
+// Herbarium Carillon — Main Game Engine
+
+(() => {
+  const GRID_SIZE = 16; // 4x4 glass bell-jars
+  const STORAGE_KEY = "herbarium_carillon_save_v1";
+
+  const audio = new window.CarillonAudio();
+  const specimens = window.SPECIMENS;
+  const commissions = window.COMMISSIONS;
+
+  // Game State
+  const state = {
+    mode: "commissions", // 'commissions' | 'zen'
+    tool: "play", // 'play' | 'prune'
+    selectedSpecimenId: "moonbell",
+    unlockedIds: new Set(["moonbell", "snowdrop", "lavender", "foxglove"]),
+    commissionIndex: 0,
+    playerSequence: [],
+    isPlayingMotif: false,
+    breezeActive: false,
+    breezeTimer: null,
+    breezeCursor: 0,
+    grid: Array(GRID_SIZE).fill(null) // stores specimenId or null
+  };
+
+  // DOM Elements
+  const elGrid = document.getElementById("carillon-grid");
+  const elSpecimenList = document.getElementById("specimen-list");
+  const elSpecimenCount = document.getElementById("specimen-count");
+  const elStatus = document.getElementById("status-message");
+  const elLastNote = document.getElementById("last-note");
+  const elBanner = document.getElementById("commission-banner");
+  const elCommTag = document.getElementById("commission-level");
+  const elCommTitle = document.getElementById("commission-title");
+  const elCommDesc = document.getElementById("commission-desc");
+  const elCanvas = document.getElementById("fx-canvas");
+  const ctx = elCanvas.getContext("2d");
+
+  const btnModeComm = document.getElementById("btn-mode-commissions");
+  const btnModeZen = document.getElementById("btn-mode-zen");
+  const btnListen = document.getElementById("btn-listen");
+  const btnClearGrid = document.getElementById("btn-clear-grid");
+  const btnBreeze = document.getElementById("btn-breeze");
+  const btnAlmanac = document.getElementById("btn-almanac");
+  const btnCloseAlmanac = document.getElementById("btn-close-almanac");
+  const btnMute = document.getElementById("btn-mute");
+  const selectScale = document.getElementById("scale-select");
+  const btnToolPlay = document.getElementById("btn-tool-play");
+  const btnToolPrune = document.getElementById("btn-tool-prune");
+  const elAlmanacDialog = document.getElementById("almanac-dialog");
+  const elAlmanacGrid = document.getElementById("almanac-grid");
+
+  // Particle FX
+  const ripples = [];
+
+  function resizeCanvas() {
+    const rect = elCanvas.parentElement.getBoundingClientRect();
+    elCanvas.width = rect.width;
+    elCanvas.height = rect.height;
+  }
+
+  function spawnRipple(cellIndex, color) {
+    const cellEl = elGrid.children[cellIndex];
+    if (!cellEl) return;
+    const canvasRect = elCanvas.getBoundingClientRect();
+    const cellRect = cellEl.getBoundingClientRect();
+    const x = cellRect.left - canvasRect.left + cellRect.width / 2;
+    const y = cellRect.top - canvasRect.top + cellRect.height / 2;
+    ripples.push({ x, y, r: 12, maxR: 78, alpha: 0.9, color });
+  }
+
+  function animateFX() {
+    ctx.clearRect(0, 0, elCanvas.width, elCanvas.height);
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.r += 1.9;
+      rp.alpha *= 0.94;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = rp.color;
+      ctx.globalAlpha = Math.max(0, rp.alpha);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      if (rp.alpha < 0.03 || rp.r >= rp.maxR) {
+        ripples.splice(i, 1);
+      }
+    }
+    requestAnimationFrame(animateFX);
+  }
+
+  // Persistence
+  function loadSave() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      if (Array.isArray(data.unlockedIds)) {
+        state.unlockedIds = new Set(data.unlockedIds);
+      }
+      if (typeof data.commissionIndex === "number") {
+        state.commissionIndex = Math.min(data.commissionIndex, commissions.length - 1);
+      }
+      if (Array.isArray(data.grid) && data.grid.length === GRID_SIZE) {
+        state.grid = data.grid;
+      }
+    } catch {
+      // Ignore corrupt save
+    }
+  }
+
+  function saveProgress() {
+    try {
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          unlockedIds: Array.from(state.unlockedIds),
+          commissionIndex: state.commissionIndex,
+          grid: state.grid
+        })
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  function seedStarterGrid() {
+    if (state.grid.some((x) => x !== null)) return;
+    state.grid[5] = "moonbell";
+    state.grid[6] = "lavender";
+    state.grid[9] = "snowdrop";
+    state.grid[10] = "foxglove";
+  }
+
+  function getSpecimen(id) {
+    return specimens.find((s) => s.id === id);
+  }
+
+  function setStatus(msg) {
+    elStatus.textContent = msg;
+  }
+
+  // Render Folio
+  function renderFolio() {
+    elSpecimenList.innerHTML = "";
+    elSpecimenCount.textContent = `${state.unlockedIds.size} / ${specimens.length}`;
+
+    specimens.forEach((spec) => {
+      const unlocked = state.unlockedIds.has(spec.id);
+      const btn = document.createElement("button");
+      btn.className = "specimen-card";
+      if (!unlocked) btn.classList.add("locked");
+      if (state.selectedSpecimenId === spec.id && unlocked) {
+        btn.classList.add("selected");
+      }
+
+      const noteInfo = audio.getNoteInfo(spec.degree);
+      btn.innerHTML = `
+        <div class="specimen-icon" style="border-color: ${unlocked ? spec.color : "transparent"}">
+          <span>${unlocked ? spec.glyph : "🔒"}</span>
+        </div>
+        <div class="specimen-meta">
+          <div class="specimen-name">${unlocked ? spec.name : "Undiscovered"}</div>
+          <div class="specimen-latin">${unlocked ? spec.latin : "Complete commissions"}</div>
+        </div>
+        <span class="specimen-note">${unlocked ? noteInfo.note : "—"}</span>
+      `;
+
+      if (unlocked) {
+        btn.addEventListener("click", () => {
+          state.selectedSpecimenId = spec.id;
+          state.tool = "play";
+          updateToolButtons();
+          renderFolio();
+          setStatus(`Selected ${spec.name} (${noteInfo.note}). Click an empty bell-jar to plant.`);
+        });
+      }
+
+      elSpecimenList.appendChild(btn);
+    });
+  }
+
+  // Render Grid
+  function renderGrid() {
+    elGrid.innerHTML = "";
+    state.grid.forEach((specId, idx) => {
+      const cell = document.createElement("button");
+      cell.className = "bell-cell";
+      cell.setAttribute("role", "gridcell");
+
+      if (specId) {
+        const spec = getSpecimen(specId);
+        const noteInfo = audio.getNoteInfo(spec.degree);
+        cell.classList.add("planted");
+        cell.setAttribute("aria-label", `${spec.name} (${noteInfo.note})`);
+        cell.innerHTML = `
+          <span style="font-size: 1.85rem; filter: drop-shadow(0 0 8px ${spec.color})">${spec.glyph}</span>
+          <span class="cell-note">${noteInfo.note}</span>
+        `;
+      } else {
+        cell.setAttribute("aria-label", "Empty bell-jar");
+        cell.innerHTML = `<span class="empty-dot"></span>`;
+      }
+
+      cell.addEventListener("click", () => handleCellClick(idx));
+      elGrid.appendChild(cell);
+    });
+  }
+
+  function ringCell(idx, fromMotif = false) {
+    const specId = state.grid[idx];
+    if (!specId) return;
+    const spec = getSpecimen(specId);
+    const noteInfo = audio.playBell(spec.degree);
+
+    const cellEl = elGrid.children[idx];
+    if (cellEl) {
+      cellEl.classList.remove("ringing");
+      void cellEl.offsetWidth;
+      cellEl.classList.add("ringing");
+      setTimeout(() => cellEl.classList.remove("ringing"), 380);
+    }
+
+    spawnRipple(idx, spec.color);
+    elLastNote.textContent = `♪ ${noteInfo.note} (${spec.name})`;
+
+    if (!fromMotif && state.mode === "commissions" && !state.isPlayingMotif) {
+      checkCommissionInput(spec.degree);
+    }
+  }
+
+  function handleCellClick(idx) {
+    const current = state.grid[idx];
+
+    if (state.tool === "prune") {
+      if (current) {
+        state.grid[idx] = null;
+        saveProgress();
+        renderGrid();
+        setStatus("Pruned bell-jar.");
+      }
+      return;
+    }
+
+    if (current) {
+      ringCell(idx);
+    } else if (state.selectedSpecimenId && state.unlockedIds.has(state.selectedSpecimenId)) {
+      state.grid[idx] = state.selectedSpecimenId;
+      saveProgress();
+      renderGrid();
+      ringCell(idx);
+      const spec = getSpecimen(state.selectedSpecimenId);
+      setStatus(`Planted ${spec.name} in the conservatory.`);
+    }
+  }
+
+  // Commission Logic
+  function renderCommissionBanner() {
+    if (state.mode !== "commissions") {
+      elBanner.classList.add("hidden");
+      return;
+    }
+    elBanner.classList.remove("hidden");
+    const comm = commissions[state.commissionIndex];
+    elCommTag.textContent = comm.tag;
+    elCommTitle.textContent = comm.title;
+    elCommDesc.textContent = comm.desc;
+  }
+
+  function playCommissionMotif() {
+    if (state.isPlayingMotif) return;
+    const comm = commissions[state.commissionIndex];
+    state.isPlayingMotif = true;
+    state.playerSequence = [];
+    setStatus("Listening to the conservatory motif...");
+
+    comm.sequence.forEach((degree, i) => {
+      setTimeout(() => {
+        const noteInfo = audio.playBell(degree, 1.8, 0.2);
+        elLastNote.textContent = `♪ ${noteInfo.note}`;
+        if (i === comm.sequence.length - 1) {
+          setTimeout(() => {
+            state.isPlayingMotif = false;
+            setStatus("Your turn: ring the matching bells in order!");
+          }, 500);
+        }
+      }, i * 620);
+    });
+  }
+
+  function checkCommissionInput(degree) {
+    const comm = commissions[state.commissionIndex];
+    const expected = comm.sequence[state.playerSequence.length];
+
+    if (degree === expected) {
+      state.playerSequence.push(degree);
+      if (state.playerSequence.length === comm.sequence.length) {
+        // Commission Complete!
+        const unlockedSpec = getSpecimen(comm.unlocks);
+        const newlyUnlocked = unlockedSpec && !state.unlockedIds.has(unlockedSpec.id);
+        if (unlockedSpec) {
+          state.unlockedIds.add(unlockedSpec.id);
+        }
+
+        if (state.commissionIndex < commissions.length - 1) {
+          state.commissionIndex++;
+        }
+        state.playerSequence = [];
+        saveProgress();
+        renderFolio();
+        renderCommissionBanner();
+
+        if (newlyUnlocked) {
+          setStatus(`✨ Commission complete! Unlocked ${unlockedSpec.name} (${unlockedSpec.latin}).`);
+        } else {
+          setStatus("✨ Commission complete! The conservatory resonates in harmony.");
+        }
+      } else {
+        setStatus(`Harmony ${state.playerSequence.length} / ${comm.sequence.length} matched...`);
+      }
+    } else {
+      state.playerSequence = [];
+      setStatus("A discordant note — listen to the motif again or retry from the first bell.");
+    }
+  }
+
+  // Wind Breeze Auto-Arpeggiator
+  function toggleBreeze() {
+    state.breezeActive = !state.breezeActive;
+    btnBreeze.classList.toggle("active", state.breezeActive);
+
+    if (state.breezeActive) {
+      setStatus("Wind Breeze active — gentle air sweeps across your planted bells.");
+      state.breezeTimer = setInterval(() => {
+        const plantedIndices = state.grid
+          .map((val, idx) => (val ? idx : -1))
+          .filter((idx) => idx !== -1);
+        if (plantedIndices.length === 0) return;
+        const targetIdx = plantedIndices[state.breezeCursor % plantedIndices.length];
+        state.breezeCursor++;
+        ringCell(targetIdx, true);
+      }, 650);
+    } else {
+      clearInterval(state.breezeTimer);
+      state.breezeTimer = null;
+      setStatus("Wind Breeze paused.");
+    }
+  }
+
+  function updateToolButtons() {
+    btnToolPlay.classList.toggle("active", state.tool === "play");
+    btnToolPrune.classList.toggle("active", state.tool === "prune");
+  }
+
+  function renderAlmanac() {
+    elAlmanacGrid.innerHTML = "";
+    specimens.forEach((spec) => {
+      const unlocked = state.unlockedIds.has(spec.id);
+      const card = document.createElement("div");
+      card.className = "almanac-card";
+      if (!unlocked) card.classList.add("locked");
+      const noteInfo = audio.getNoteInfo(spec.degree);
+      card.innerHTML = `
+        <div style="font-size: 1.5rem">${unlocked ? spec.glyph : "🔒"}</div>
+        <h4>${unlocked ? spec.name : "Undiscovered Specimen"}</h4>
+        <div class="latin">${unlocked ? `${spec.latin} • ${noteInfo.note}` : "Complete more commissions"}</div>
+        <p>${unlocked ? spec.lore : "This botanical bell has not yet been cataloged."}</p>
+      `;
+      elAlmanacGrid.appendChild(card);
+    });
+  }
+
+  // Event Listeners
+  btnModeComm.addEventListener("click", () => {
+    state.mode = "commissions";
+    state.playerSequence = [];
+    btnModeComm.classList.add("active");
+    btnModeZen.classList.remove("active");
+    renderCommissionBanner();
+    setStatus("Commission Mode: listen to motifs and unlock new specimens.");
+  });
+
+  btnModeZen.addEventListener("click", () => {
+    state.mode = "zen";
+    btnModeZen.classList.add("active");
+    btnModeComm.classList.remove("active");
+    renderCommissionBanner();
+    setStatus("Zen Garden: arrange specimens freely and compose with Wind Breeze.");
+  });
+
+  btnListen.addEventListener("click", playCommissionMotif);
+
+  btnClearGrid.addEventListener("click", () => {
+    state.grid.fill(null);
+    state.playerSequence = [];
+    saveProgress();
+    renderGrid();
+    setStatus("Cleared the conservatory grid.");
+  });
+
+  btnBreeze.addEventListener("click", toggleBreeze);
+
+  btnMute.addEventListener("click", () => {
+    const muted = audio.toggleMute();
+    btnMute.textContent = muted ? "🔇" : "🔊";
+  });
+
+  selectScale.addEventListener("change", (e) => {
+    audio.setScale(e.target.value);
+    renderFolio();
+    renderGrid();
+    setStatus(`Tuned conservatory to ${e.target.options[e.target.selectedIndex].text}.`);
+  });
+
+  btnToolPlay.addEventListener("click", () => {
+    state.tool = "play";
+    updateToolButtons();
+    setStatus("Ring / Plant tool active.");
+  });
+
+  btnToolPrune.addEventListener("click", () => {
+    state.tool = "prune";
+    updateToolButtons();
+    setStatus("Prune tool active: click a planted bell-jar to remove it.");
+  });
+
+  btnAlmanac.addEventListener("click", () => {
+    renderAlmanac();
+    elAlmanacDialog.showModal();
+  });
+
+  btnCloseAlmanac.addEventListener("click", () => {
+    elAlmanacDialog.close();
+  });
+
+  window.addEventListener("resize", resizeCanvas);
+
+  // Init
+  loadSave();
+  seedStarterGrid();
+  renderFolio();
+  renderGrid();
+  renderCommissionBanner();
+  resizeCanvas();
+  animateFX();
+})();

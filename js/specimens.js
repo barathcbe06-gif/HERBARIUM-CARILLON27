@@ -1,0 +1,111 @@
+// Botanical Specimen Catalog & Harmonic Commissions
+
+window.SPECIMENS = [
+  {
+    id: "moonbell",
+    name: "Moonbell",
+    latin: "Campanula noctis",
+    degree: 0,
+    color: "#8fd3f4",
+    glyph: "🔔",
+    lore: "A nocturnal bellflower whose translucent petals chime softly when brushed by evening mist."
+  },
+  {
+    id: "snowdrop",
+    name: "Spring Snowdrop",
+    latin: "Galanthus vernus",
+    degree: 1,
+    color: "#e6f2ff",
+    glyph: "❄️",
+    lore: "First to pierce the frost, its nodding white blossom rings with a clear, high-winter clarity."
+  },
+  {
+    id: "lavender",
+    name: "Singing Lavender",
+    latin: "Lavandula cantans",
+    degree: 2,
+    color: "#c39bd3",
+    glyph: "🪻",
+    lore: "Dried spikes of this conservatory cultivar hum a warm third when placed near glass."
+  },
+  {
+    id: "foxglove",
+    name: "Golden Foxglove",
+    latin: "Digitalis aurea",
+    degree: 3,
+    color: "#f7dc6f",
+    glyph: "🌼",
+    lore: "Each thimble-shaped bloom acts as a miniature brass resonator, sustaining golden fifths."
+  },
+  {
+    id: "fern",
+    name: "Silver Fern",
+    latin: "Filix argentea",
+    degree: 4,
+    color: "#76d7c4",
+    glyph: "🌿",
+    lore: "Its unfurling fronds shimmer like struck silver, anchoring the harmonic sixth."
+  },
+  {
+    id: "poppy",
+    name: "Dream Poppy",
+    latin: "Papaver somnium",
+    degree: 5,
+    color: "#f1948a",
+    glyph: "🌺",
+    lore: "A velvet-red specimen whose octave chime lulls the conservatory into quiet reverence."
+  },
+  {
+    id: "iris",
+    name: "Crystal Iris",
+    latin: "Iris crystallina",
+    degree: 6,
+    color: "#a9cce3",
+    glyph: "💠",
+    lore: "Grown in quartz-rich soil, its petals refract candlelight and ring with a crystalline upper ninth."
+  },
+  {
+    id: "glassrose",
+    name: "Glass Rose",
+    latin: "Rosa vitrea",
+    degree: 7,
+    color: "#f9e79f",
+    glyph: "🥀",
+    lore: "The rarest pressed specimen in the Herbarium; its delicate chime crowns every chord."
+  }
+];
+
+window.COMMISSIONS = [
+  {
+    id: 1,
+    tag: "Commission I",
+    title: "The First Awakening",
+    desc: "Listen to the 3-note motif, then ring the matching bells in order.",
+    sequence: [0, 2, 3], // Moonbell -> Singing Lavender -> Golden Foxglove
+    unlocks: "fern"
+  },
+  {
+    id: 2,
+    tag: "Commission II",
+    title: "Silver Canopy",
+    desc: "Echo the 4-note rising phrase across the conservatory.",
+    sequence: [1, 2, 4, 3],
+    unlocks: "poppy"
+  },
+  {
+    id: 3,
+    tag: "Commission III",
+    title: "Nocturne in Glass",
+    desc: "Ring the 4-note evening cadence to awaken the Crystal Iris.",
+    sequence: [0, 3, 5, 4],
+    unlocks: "iris"
+  },
+  {
+    id: 4,
+    tag: "Commission IV",
+    title: "Crown of the Carillon",
+    desc: "Complete the 5-note grand arpeggio to unlock the Glass Rose.",
+    sequence: [0, 2, 4, 6, 5],
+    unlocks: "glassrose"
+  }
+];
