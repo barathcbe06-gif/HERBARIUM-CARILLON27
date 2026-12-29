@@ -43,6 +43,9 @@
   const btnListen = document.getElementById("btn-listen");
   const btnPlayChord = document.getElementById("btn-play-chord");
   const btnClearGrid = document.getElementById("btn-clear-grid");
+  const elGate = document.getElementById("greenhouse-gate");
+  const elGateIcon = document.getElementById("gate-icon");
+  const elGateLabel = document.getElementById("gate-label");
   const btnBreeze = document.getElementById("btn-breeze");
   const btnAlmanac = document.getElementById("btn-almanac");
   const btnCloseAlmanac = document.getElementById("btn-close-almanac");
@@ -633,9 +636,14 @@
     elLastNote.textContent = `♪ ${noteNames}`;
 
     if (uniqueDegrees.length >= 3) {
-      // Celebratory harmonic chord chime
+      // Celebratory harmonic chord chime & unlock Greenhouse Gate
       setTimeout(() => audio.playBell(uniqueDegrees[0] + 5, 1.4, 0.14), 260);
-      setStatus(`✨ Harmonic Chord Resonated: ${noteNames}`);
+      if (elGate && !elGate.classList.contains("open")) {
+        elGate.classList.add("open");
+        elGateIcon.textContent = "🔓";
+        elGateLabel.textContent = "Sanctum Gate Unlocked — Conservatory in Full Resonance!";
+      }
+      setStatus(`✨ Harmonic Chord Resonated: ${noteNames} — Gate Unlocked!`);
     } else {
       setStatus(`Played ${noteNames}. Connect 3+ different notes to form a full harmonic chord!`);
     }
@@ -725,6 +733,11 @@
     renderFolio();
     renderGrid();
     renderCommissionBanner();
+    if (elGate) {
+      elGate.classList.remove("open");
+      elGateIcon.textContent = "🔒";
+      elGateLabel.textContent = "Sanctum Gate Locked — Play a 3-note Harmonic Chord to unlock";
+    }
     setStatus("Save data reset to starter conservatory.");
     elSettingsDialog.close();
   });
