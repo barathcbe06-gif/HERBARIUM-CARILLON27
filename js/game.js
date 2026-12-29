@@ -50,6 +50,21 @@
   const elAlmanacDialog = document.getElementById("almanac-dialog");
   const elAlmanacGrid = document.getElementById("almanac-grid");
 
+  // Main Menu & Modals
+  const elMainMenu = document.getElementById("main-menu");
+  const elGameShell = document.getElementById("game-shell");
+  const btnMenuPlay = document.getElementById("btn-menu-play");
+  const btnMenuSettings = document.getElementById("btn-menu-settings");
+  const btnMenuInstructions = document.getElementById("btn-menu-instructions");
+  const btnBackMenu = document.getElementById("btn-back-menu");
+  const elSettingsDialog = document.getElementById("settings-dialog");
+  const btnCloseSettings = document.getElementById("btn-close-settings");
+  const elInstructionsDialog = document.getElementById("instructions-dialog");
+  const btnCloseInstructions = document.getElementById("btn-close-instructions");
+  const selectSettingsScale = document.getElementById("settings-scale");
+  const btnSettingsMute = document.getElementById("settings-mute");
+  const btnResetSave = document.getElementById("btn-reset-save");
+
   // Particle FX
   const ripples = [];
 
@@ -400,16 +415,80 @@
 
   btnBreeze.addEventListener("click", toggleBreeze);
 
+  function syncAudioUI() {
+    btnMute.textContent = audio.muted ? "🔇" : "🔊";
+    btnSettingsMute.textContent = audio.muted ? "🔇 Muted" : "🔊 Enabled";
+    selectScale.value = audio.scale;
+    selectSettingsScale.value = audio.scale;
+  }
+
   btnMute.addEventListener("click", () => {
-    const muted = audio.toggleMute();
-    btnMute.textContent = muted ? "🔇" : "🔊";
+    audio.toggleMute();
+    syncAudioUI();
+  });
+
+  btnSettingsMute.addEventListener("click", () => {
+    audio.toggleMute();
+    syncAudioUI();
   });
 
   selectScale.addEventListener("change", (e) => {
     audio.setScale(e.target.value);
+    syncAudioUI();
     renderFolio();
     renderGrid();
     setStatus(`Tuned conservatory to ${e.target.options[e.target.selectedIndex].text}.`);
+  });
+
+  selectSettingsScale.addEventListener("change", (e) => {
+    audio.setScale(e.target.value);
+    syncAudioUI();
+    renderFolio();
+    renderGrid();
+  });
+
+  // Main Menu & Modal Listeners
+  btnMenuPlay.addEventListener("click", () => {
+    audio.ensureContext();
+    elMainMenu.classList.add("hidden");
+    elGameShell.classList.remove("hidden");
+    resizeCanvas();
+  });
+
+  btnBackMenu.addEventListener("click", () => {
+    elGameShell.classList.add("hidden");
+    elMainMenu.classList.remove("hidden");
+  });
+
+  btnMenuSettings.addEventListener("click", () => {
+    syncAudioUI();
+    elSettingsDialog.showModal();
+  });
+
+  btnCloseSettings.addEventListener("click", () => {
+    elSettingsDialog.close();
+  });
+
+  btnMenuInstructions.addEventListener("click", () => {
+    elInstructionsDialog.showModal();
+  });
+
+  btnCloseInstructions.addEventListener("click", () => {
+    elInstructionsDialog.close();
+  });
+
+  btnResetSave.addEventListener("click", () => {
+    localStorage.removeItem(STORAGE_KEY);
+    state.unlockedIds = new Set(["moonbell", "snowdrop", "lavender", "foxglove"]);
+    state.commissionIndex = 0;
+    state.playerSequence = [];
+    state.grid = Array(GRID_SIZE).fill(null);
+    seedStarterGrid();
+    renderFolio();
+    renderGrid();
+    renderCommissionBanner();
+    setStatus("Save data reset to starter conservatory.");
+    elSettingsDialog.close();
   });
 
   btnToolPlay.addEventListener("click", () => {

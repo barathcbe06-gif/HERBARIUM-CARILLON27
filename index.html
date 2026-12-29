@@ -8,7 +8,22 @@
 </head>
 <body>
   <canvas id="greenhouse-bg" aria-hidden="true"></canvas>
-  <div class="app-shell">
+
+  <!-- Main Menu Screen -->
+  <section id="main-menu" class="main-menu" aria-label="Main Menu">
+    <div class="menu-card">
+      <div class="menu-emblem" aria-hidden="true">❖</div>
+      <h1 class="menu-title">Herbarium Carillon</h1>
+      <p class="menu-subtitle">Botanical Bell Garden &amp; Harmonic Conservatory</p>
+      <div class="menu-actions">
+        <button id="btn-menu-play" class="primary-btn menu-btn">▶ Play</button>
+        <button id="btn-menu-settings" class="action-btn menu-btn">⚙ Settings</button>
+        <button id="btn-menu-instructions" class="action-btn menu-btn">📖 Instructions</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="game-shell" class="app-shell hidden">
     <!-- Top Conservatory Header -->
     <header class="top-bar">
       <div class="brand">
@@ -39,6 +54,7 @@
         </button>
 
         <button id="btn-almanac" class="action-btn">Almanac</button>
+        <button id="btn-back-menu" class="action-btn" title="Return to Main Menu">Menu</button>
         <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">🔊</button>
       </div>
     </header>
@@ -99,6 +115,46 @@
     </div>
     <p class="dialog-subtitle">Pressed specimens &amp; acoustic notes discovered in your conservatory.</p>
     <div id="almanac-grid" class="almanac-grid"></div>
+  </dialog>
+
+  <!-- Settings Modal -->
+  <dialog id="settings-dialog" class="almanac-dialog">
+    <div class="dialog-header">
+      <h2>Conservatory Settings</h2>
+      <button id="btn-close-settings" class="icon-btn" aria-label="Close Settings">✕</button>
+    </div>
+    <div class="settings-list">
+      <label class="setting-row">
+        <span>Musical Scale</span>
+        <select id="settings-scale">
+          <option value="pentatonic">Moon Pentatonic</option>
+          <option value="lydian">Sunlit Lydian</option>
+          <option value="dorian">Moss Dorian</option>
+        </select>
+      </label>
+      <div class="setting-row">
+        <span>Sound</span>
+        <button id="settings-mute" class="action-btn">🔊 Enabled</button>
+      </div>
+      <div class="setting-row">
+        <span>Progress</span>
+        <button id="btn-reset-save" class="ghost-btn">Reset Save Data</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Instructions Modal -->
+  <dialog id="instructions-dialog" class="almanac-dialog">
+    <div class="dialog-header">
+      <h2>How to Play</h2>
+      <button id="btn-close-instructions" class="icon-btn" aria-label="Close Instructions">✕</button>
+    </div>
+    <div class="instructions-body">
+      <p><strong>1. Plant &amp; Ring:</strong> Select a botanical specimen from the <em>Herbarium Folio</em> and click any empty glass bell-jar on the 4×4 grid to plant it. Click a planted bell to ring its chime.</p>
+      <p><strong>2. Commissions Mode:</strong> Click <em>▶ Listen Motif</em> to hear a sequence of notes, then ring the matching bells in order to complete the commission and unlock new specimens.</p>
+      <p><strong>3. Zen Garden Mode:</strong> Switch to <em>Zen Garden</em> to compose freely. Toggle <em>Wind Breeze</em> to let gentle air sweep across your planted bells automatically.</p>
+      <p><strong>4. Prune &amp; Almanac:</strong> Use <em>✂️ Prune</em> to clear individual bell-jars, and open the <em>Almanac</em> to inspect discovered species.</p>
+    </div>
   </dialog>
 
   <script src="js/greenhouse-bg.js"></script>
