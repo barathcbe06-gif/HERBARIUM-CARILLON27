@@ -67,6 +67,7 @@
 
   // Particle FX & Playable Character
   const ripples = [];
+  const petals = [];
   const keeper = new window.ConservatoryKeeper();
   let lastFrameTime = performance.now();
 
@@ -86,14 +87,40 @@
     keeper.moveTo(x, y);
   }
 
-  function spawnRipple(cellIndex, color) {
+  function spawnRipple(cellIndex, color, noteLabel = "♪") {
     const cellEl = elGrid.children[cellIndex];
     if (!cellEl) return;
     const canvasRect = elCanvas.getBoundingClientRect();
     const cellRect = cellEl.getBoundingClientRect();
     const x = cellRect.left - canvasRect.left + cellRect.width / 2;
     const y = cellRect.top - canvasRect.top + cellRect.height / 2;
-    ripples.push({ x, y, r: 12, maxR: 78, alpha: 0.9, color });
+    ripples.push({ x, y, r: 12, maxR: 84, alpha: 0.95, color });
+    ripples.push({ x, y, r: 4, maxR: 56, alpha: 0.75, color: "#f0d78c" });
+
+    // Glowing petal burst & floating note
+    for (let i = 0; i < 8; i++) {
+      const angle = (Math.PI * 2 * i) / 8 + Math.random() * 0.3;
+      const speed = 1.2 + Math.random() * 1.6;
+      petals.push({
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.6,
+        size: 3 + Math.random() * 3,
+        alpha: 1,
+        color,
+        rot: Math.random() * Math.PI
+      });
+    }
+    petals.push({
+      x,
+      y: y - 14,
+      vx: 0,
+      vy: -0.9,
+      alpha: 1,
+      color: "#f0d78c",
+      text: `♪ ${noteLabel}`
+    });
   }
 
   function animateFX(now = performance.now()) {
@@ -114,6 +141,32 @@
       ctx.globalAlpha = 1;
       if (rp.alpha < 0.03 || rp.r >= rp.maxR) {
         ripples.splice(i, 1);
+      }
+    }
+
+    for (let i = petals.length - 1; i >= 0; i--) {
+      const p = petals[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.alpha *= 0.955;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, p.alpha);
+      if (p.text) {
+        ctx.font = "600 13px Georgia, serif";
+        ctx.fillStyle = p.color;
+        ctx.textAlign = "center";
+        ctx.fillText(p.text, p.x, p.y);
+      } else {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, p.size, p.size * 0.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      if (p.alpha < 0.04) {
+        petals.splice(i, 1);
       }
     }
 
@@ -255,7 +308,7 @@
       setTimeout(() => cellEl.classList.remove("ringing"), 380);
     }
 
-    spawnRipple(idx, spec.color);
+    spawnRipple(idx, spec.color, noteInfo.note);
     elLastNote.textContent = `♪ ${noteInfo.note} (${spec.name})`;
 
     if (!fromMotif && state.mode === "commissions" && !state.isPlayingMotif) {
