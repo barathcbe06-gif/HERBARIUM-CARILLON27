@@ -545,6 +545,10 @@
     if (degree === expected) {
       state.playerSequence.push(degree);
       if (state.playerSequence.length === comm.sequence.length) {
+        if (comm.targetContamination !== undefined && state.contamination > comm.targetContamination) {
+          setStatus(`Motif matched! Purify Spores to ≤ ${comm.targetContamination}% (ring bells or play a chord) to finish!`);
+          return;
+        }
         // Commission Complete!
         const unlockedSpec = getSpecimen(comm.unlocks);
         const newlyUnlocked = unlockedSpec && !state.unlockedIds.has(unlockedSpec.id);
@@ -878,6 +882,15 @@
   window.addEventListener("keyup", (e) => {
     keeper.keys.delete(e.key);
   });
+
+  // Spore challenge: slowly raises contamination during sporeChallenge levels
+  setInterval(() => {
+    if (elGameShell.classList.contains("hidden")) return;
+    const comm = commissions[state.commissionIndex];
+    if (comm && comm.sporeChallenge && state.mode === "commissions") {
+      updateContamination(2);
+    }
+  }, 3000);
 
   // Init
   loadSave();

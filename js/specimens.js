@@ -102,8 +102,10 @@ window.COMMISSIONS = [
     id: 2,
     tag: "Level 2 • Silver Canopy",
     title: "Silver Canopy",
-    desc: "Harder Puzzle: Echo the 5-note weaving phrase across 6 connected nodes.",
+    desc: "Dual-Target Puzzle: Echo the 5-note motif AND purify Spores to ≤ 20%!",
     sequence: [1, 4, 2, 3, 4], // Snowdrop -> Silver Fern -> Lavender -> Foxglove -> Silver Fern
+    sporeChallenge: true,
+    targetContamination: 20,
     unlocks: "poppy"
   },
   {
