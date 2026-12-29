@@ -92,9 +92,9 @@ window.SPECIMENS = [
 window.COMMISSIONS = [
   {
     id: 1,
-    tag: "Commission I",
+    tag: "Level 1 • Conservatory Entry",
     title: "The First Awakening",
-    desc: "Listen to the 3-note motif, then ring the matching bells in order.",
+    desc: "Easy Puzzle: Click ▶ Listen Motif, then ring Moonbell → Singing Lavender → Golden Foxglove in order.",
     sequence: [0, 2, 3], // Moonbell -> Singing Lavender -> Golden Foxglove
     unlocks: "fern"
   },
